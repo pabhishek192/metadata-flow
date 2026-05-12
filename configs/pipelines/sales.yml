@@ -1,0 +1,70 @@
+pipeline_name: sales_pipeline
+description: Sales ingestion pipeline using JSON source metadata.
+enabled: true
+
+source:
+  type: json
+  path: /mnt/raw/sales/
+  options:
+    multiline: false
+    mode: PERMISSIVE
+
+target:
+  catalog: demo
+  schema: analytics
+  table: sales
+  mode: merge
+
+load_type: incremental
+
+primary_key:
+  - sales_id
+
+watermark_column: updated_at
+
+transformations:
+  - type: select_columns
+    columns:
+      - sales_id
+      - customer_id
+      - order_date
+      - sales_amount
+      - currency
+      - updated_at
+  - type: cast_columns
+    columns:
+      sales_id: string
+      customer_id: string
+      order_date: date
+      sales_amount: decimal(18,2)
+      updated_at: timestamp
+  - type: derive_columns
+    columns:
+      sales_amount_usd: "case when currency = 'USD' then sales_amount else sales_amount end"
+  - type: filter
+    condition: "sales_amount is not null"
+  - type: add_ingestion_metadata
+
+validation:
+  null_check:
+    - sales_id
+    - customer_id
+  duplicate_check:
+    - sales_id
+  min_row_count: 0
+  allowed_values:
+    currency:
+      - USD
+      - EUR
+      - GBP
+      - INR
+
+audit:
+  enabled: true
+  default_watermark: "1900-01-01T00:00:00"
+
+retry:
+  max_attempts: 3
+  delay_seconds: 5
+  backoff_multiplier: 2
+

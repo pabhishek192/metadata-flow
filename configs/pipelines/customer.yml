@@ -1,0 +1,63 @@
+pipeline_name: customer_pipeline
+description: Customer domain ingestion and upsert pipeline.
+enabled: true
+
+source:
+  type: csv
+  path: /mnt/raw/customer/
+  options:
+    header: true
+    inferSchema: true
+    mode: PERMISSIVE
+
+target:
+  catalog: demo
+  schema: analytics
+  table: customer
+  mode: merge
+
+load_type: incremental
+
+primary_key:
+  - customer_id
+
+watermark_column: updated_at
+
+transformations:
+  - type: select_columns
+    columns:
+      - customer_id
+      - first_name
+      - last_name
+      - email
+      - status
+      - updated_at
+  - type: derive_columns
+    columns:
+      customer_name: "concat_ws(' ', first_name, last_name)"
+      email_normalized: "lower(email)"
+  - type: cast_columns
+    columns:
+      customer_id: string
+      updated_at: timestamp
+  - type: drop_duplicates
+    columns:
+      - customer_id
+  - type: add_ingestion_metadata
+
+validation:
+  null_check:
+    - customer_id
+  duplicate_check:
+    - customer_id
+  min_row_count: 0
+
+audit:
+  enabled: true
+  default_watermark: "1900-01-01T00:00:00"
+
+retry:
+  max_attempts: 3
+  delay_seconds: 5
+  backoff_multiplier: 2
+

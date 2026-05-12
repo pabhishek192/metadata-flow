@@ -1,0 +1,31 @@
+environment: dev
+
+spark:
+  app_name: metadata-driven-pipeline-dev
+  master: local[*]
+  enable_hive_support: true
+  config:
+    spark.sql.shuffle.partitions: 4
+    spark.databricks.delta.schema.autoMerge.enabled: true
+
+paths:
+  log_dir: logs
+
+logging:
+  level: INFO
+
+audit:
+  enabled: true
+  schema: audit
+  table: pipeline_audit
+  default_watermark: "1900-01-01T00:00:00"
+
+retry:
+  max_attempts: 3
+  delay_seconds: 2
+  backoff_multiplier: 2
+
+runtime:
+  fail_fast_validation: true
+  timezone: UTC
+

@@ -1,0 +1,32 @@
+environment: prod
+
+spark:
+  app_name: metadata-driven-pipeline-prod
+  enable_hive_support: true
+  config:
+    spark.sql.shuffle.partitions: 200
+    spark.databricks.delta.schema.autoMerge.enabled: true
+    spark.databricks.delta.optimizeWrite.enabled: true
+
+paths:
+  log_dir: /dbfs/FileStore/pipeline-framework/logs
+
+logging:
+  level: INFO
+
+audit:
+  enabled: true
+  catalog: demo
+  schema: audit
+  table: pipeline_audit
+  default_watermark: "1900-01-01T00:00:00"
+
+retry:
+  max_attempts: 3
+  delay_seconds: 30
+  backoff_multiplier: 2
+
+runtime:
+  fail_fast_validation: true
+  timezone: UTC
+
